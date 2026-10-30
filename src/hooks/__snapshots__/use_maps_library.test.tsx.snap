@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`useMapsLibrary & useMapsLibraries > throws an error when useMapsLibraries is invoked on the server 1`] = `[Error: [@googlemaps/react] useMapsLibraries("maps", "places") was invoked on the server. Ensure this component is wrapped in <MapsLibraryLoader /> or rendered within a client-only boundary.]`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws an error when useMapsLibraries is invoked without initialization 1`] = `[Error: Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.]`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws an error when useMapsLibraries is invoked without initialization 2`] = `
+[
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+]
+`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws error when invoked in a server environment (window undefined) 1`] = `[Error: [@googlemaps/react] useMapsLibrary("maps") was invoked on the server. Ensure this component is wrapped in <MapsLibraryLoader /> or rendered within a client-only boundary.]`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws error when invoked without initializing MapsSetup 1`] = `[Error: Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.]`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws error when invoked without initializing MapsSetup 2`] = `
+[
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+]
+`;
+
+exports[`useMapsLibrary & useMapsLibraries > throws when invoked without any libraries 1`] = `[Error: [@googlemaps/react] useMapsLibraries requires at least one library.]`;

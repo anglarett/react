@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`initializeGoogleMapsLoader > throws an error if ensureInitialized is called before initialization 1`] = `[Error: Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.]`;
+
+exports[`initializeGoogleMapsLoader > throws an error if ensureInitialized is called before initialization 2`] = `
+[
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+]
+`;

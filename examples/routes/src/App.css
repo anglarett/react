@@ -1,0 +1,110 @@
+/*
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: sans-serif;
+  background-color: light-dark(#fff, #202124);
+  color: light-dark(#202124, #e8eaed);
+}
+
+#root {
+  position: relative;
+}
+
+main,
+gmp-map-3d {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+
+.floating-panel {
+  position: absolute;
+  top: 60px;
+  right: 20px;
+  width: 320px;
+  background: light-dark(#fff, #2d2e31);
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.4));
+  border: 1px solid light-dark(#dadce0, #3c4043);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.floating-panel h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.floating-panel h2 {
+  margin: 12px 0 4px;
+  font-size: 0.95rem;
+}
+
+.floating-panel button {
+  width: 100%;
+  background-color: light-dark(#1a73e8, #8ab4f8);
+  color: light-dark(#fff, #202124);
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.floating-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.floating-panel ul {
+  margin: 8px 0;
+  padding-left: 20px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+gmp-place-autocomplete {
+  width: 100%;
+}
+
+.status {
+  font-size: 0.85rem;
+  padding: 8px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.status.loading {
+  background: rgba(26, 115, 232, 0.1);
+  color: light-dark(#1a73e8, #8ab4f8);
+}
+
+.status.error {
+  background: rgba(217, 48, 37, 0.1);
+  color: #d93025;
+}

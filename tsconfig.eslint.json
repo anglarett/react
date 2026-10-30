@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src",
+    "examples",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "tsdown.config.ts",
+    "eslint.config.js",
+    "eslint.ignores.js",
+    ".prettierrc.js"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/.next",
+    "**/coverage"
+  ]
+}

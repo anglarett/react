@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`<MapsLibraryLoader /> > throws error when rendered without prior MapsSetup 1`] = `[Error: Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.]`;
+
+exports[`<MapsLibraryLoader /> > throws error when rendered without prior MapsSetup 2`] = `
+[
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+  [
+    "[@googlemaps/react] Google Maps loader not initialized. Please include <MapsSetup /> in your component tree.",
+  ],
+]
+`;
+
+exports[`<MapsLibraryLoader /> > throws when rendered without any libraries 1`] = `[Error: [@googlemaps/react] MapsLibraryLoader requires at least one library.]`;
