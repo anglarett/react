@@ -56,6 +56,8 @@ options.
 - `options.key`: Google Maps API Key
 - `options.v`: API version (e.g., `'weekly'`, `'alpha'`)
 - `options.libraries`: Default libraries
+- `options.solutionChannel`: Usage attribution channel (defaults to
+  `'gmp_npm_react_v1.0.0'`; set to `''` to opt out)
 
 ### `<MapsLibraryLoader libraries={LibraryName[]} fallback={ReactNode}>{children}</MapsLibraryLoader>`
 

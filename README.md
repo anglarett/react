@@ -419,7 +419,10 @@ This component must be rendered prior to any component invoking
 
 - `options: APIOptions`: Configuration options for
   [`@googlemaps/js-api-loader`][github-api-loader-setoptions] including
-  `key`, `v` and others.
+  `key`, `v`, `solutionChannel` and others.
+  - By default, `solutionChannel` is set to `'gmp_npm_react_v1.0.0'` to help
+    Google understand usage of this library. You can override it with a custom
+    value or opt out at any time by passing `solutionChannel: ''`.
 
 > [!NOTE]
 >

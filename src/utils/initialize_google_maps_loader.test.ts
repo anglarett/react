@@ -32,18 +32,71 @@ describe('initializeGoogleMapsLoader', () => {
     vi.restoreAllMocks();
   });
 
-  it('calls setOptions on initial call and marks loader as initialized', async () => {
-    const {initializeGoogleMapsLoader, ensureInitialized} =
-      await import('./initialize_google_maps_loader');
+  it('calls setOptions with default solutionChannel on initial call and marks loader as initialized', async () => {
+    const {
+      initializeGoogleMapsLoader,
+      ensureInitialized,
+      DEFAULT_SOLUTION_CHANNEL,
+    } = await import('./initialize_google_maps_loader');
     const options = {key: 'TEST_API_KEY'};
 
     initializeGoogleMapsLoader(options);
 
+    expect(DEFAULT_SOLUTION_CHANNEL).toBe('gmp_npm_react_v1.0.0');
     expect(setOptions).toHaveBeenCalledTimes(1);
-    expect(setOptions).toHaveBeenCalledWith(options);
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'TEST_API_KEY',
+      solutionChannel: 'gmp_npm_react_v1.0.0',
+    });
+    // Does not mutate caller's options object
+    expect(options).toEqual({key: 'TEST_API_KEY'});
 
     // Should not throw since it is initialized now
     expect(() => ensureInitialized()).not.toThrow();
+  });
+
+  it('uses default solutionChannel when solutionChannel is explicitly undefined', async () => {
+    const {initializeGoogleMapsLoader} =
+      await import('./initialize_google_maps_loader');
+
+    initializeGoogleMapsLoader({
+      key: 'TEST_API_KEY',
+      solutionChannel: undefined,
+    });
+
+    expect(setOptions).toHaveBeenCalledTimes(1);
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'TEST_API_KEY',
+      solutionChannel: 'gmp_npm_react_v1.0.0',
+    });
+  });
+
+  it('preserves a custom solutionChannel when provided', async () => {
+    const {initializeGoogleMapsLoader} =
+      await import('./initialize_google_maps_loader');
+
+    initializeGoogleMapsLoader({
+      key: 'TEST_API_KEY',
+      solutionChannel: 'CUSTOM_SOLUTION_CHANNEL',
+    });
+
+    expect(setOptions).toHaveBeenCalledTimes(1);
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'TEST_API_KEY',
+      solutionChannel: 'CUSTOM_SOLUTION_CHANNEL',
+    });
+  });
+
+  it('omits solutionChannel when set to an empty string to opt out', async () => {
+    const {initializeGoogleMapsLoader} =
+      await import('./initialize_google_maps_loader');
+
+    initializeGoogleMapsLoader({key: 'TEST_API_KEY', solutionChannel: ''});
+
+    expect(setOptions).toHaveBeenCalledTimes(1);
+    const passedOptions = vi.mocked(setOptions).mock.calls[0][0];
+    expect(passedOptions).toEqual({key: 'TEST_API_KEY'});
+    expect('solutionChannel' in passedOptions).toBe(false);
   });
 
   it('only initializes once (idempotent)', async () => {
@@ -54,7 +107,10 @@ describe('initializeGoogleMapsLoader', () => {
     initializeGoogleMapsLoader({key: 'KEY_2'});
 
     expect(setOptions).toHaveBeenCalledTimes(1);
-    expect(setOptions).toHaveBeenCalledWith({key: 'KEY_1'});
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'KEY_1',
+      solutionChannel: 'gmp_npm_react_v1.0.0',
+    });
   });
 
   it('throws an error if ensureInitialized is called before initialization', async () => {

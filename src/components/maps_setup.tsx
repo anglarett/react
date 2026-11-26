@@ -31,6 +31,10 @@ export interface MapsSetupProps {
  * This will only set up the API loader and store the options, so it is perfectly
  * safe to render very early (actually loading the API happens when the
  * `MapsLibraryLoader` component is rendered).
+ *
+ * By default, `options.solutionChannel` is set to `'gmp_npm_react_v1.0.0'` to help
+ * Google understand usage of this library. Pass `solutionChannel: ''` in `options`
+ * to opt out.
  */
 export function MapsSetup({options}: MapsSetupProps) {
   useMemo(() => {

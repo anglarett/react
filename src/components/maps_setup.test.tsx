@@ -33,15 +33,46 @@ describe('<MapsSetup />', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes the loader with provided options on mount', async () => {
+  it('initializes the loader with provided options and default solutionChannel on mount', async () => {
     const {MapsSetup} = await import('./maps_setup');
     const options = {key: 'MY_API_KEY', v: 'weekly'};
 
     const {container} = render(<MapsSetup options={options} />);
 
     expect(setOptions).toHaveBeenCalledTimes(1);
-    expect(setOptions).toHaveBeenCalledWith(options);
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'MY_API_KEY',
+      v: 'weekly',
+      solutionChannel: 'gmp_npm_react_v1.0.0',
+    });
     expect(container.firstChild).toBeNull();
+  });
+
+  it('allows overriding solutionChannel', async () => {
+    const {MapsSetup} = await import('./maps_setup');
+
+    render(
+      <MapsSetup
+        options={{key: 'MY_API_KEY', solutionChannel: 'CUSTOM_CHANNEL'}}
+      />,
+    );
+
+    expect(setOptions).toHaveBeenCalledTimes(1);
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'MY_API_KEY',
+      solutionChannel: 'CUSTOM_CHANNEL',
+    });
+  });
+
+  it('allows opting out of solutionChannel with an empty string', async () => {
+    const {MapsSetup} = await import('./maps_setup');
+
+    render(<MapsSetup options={{key: 'MY_API_KEY', solutionChannel: ''}} />);
+
+    expect(setOptions).toHaveBeenCalledTimes(1);
+    const passedOptions = vi.mocked(setOptions).mock.calls[0][0];
+    expect(passedOptions).toEqual({key: 'MY_API_KEY'});
+    expect('solutionChannel' in passedOptions).toBe(false);
   });
 
   it('does not re-initialize on re-render with new options', async () => {
@@ -51,7 +82,10 @@ describe('<MapsSetup />', () => {
     rerender(<MapsSetup options={{key: 'KEY_2'}} />);
 
     expect(setOptions).toHaveBeenCalledTimes(1);
-    expect(setOptions).toHaveBeenCalledWith({key: 'KEY_1'});
+    expect(setOptions).toHaveBeenCalledWith({
+      key: 'KEY_1',
+      solutionChannel: 'gmp_npm_react_v1.0.0',
+    });
   });
 
   it('does not call importLibrary', async () => {

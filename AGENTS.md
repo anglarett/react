@@ -117,6 +117,9 @@ googlemaps-react/
 - It calls `initializeGoogleMapsLoader()` which configures
   `@googlemaps/js-api-loader` without downloading scripts until required by a
   loader or hook.
+- By default, `initializeGoogleMapsLoader()` sets `options.solutionChannel` to
+  `'gmp_npm_react_v1.0.0'` (without mutating the caller's `options` object)
+  unless a custom value is provided or opted out with `solutionChannel: ''`.
 
 ### 5. Imperative Control (`useRef`)
 

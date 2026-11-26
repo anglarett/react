@@ -96,7 +96,9 @@ component tree (e.g. in root layout or top-level App component). `<MapsSetup>`
 only configures loader parameters; it does not download scripts until
 `<MapsLibraryLoader>` or `useMapsLibrary()` runs. It is safe to render in both
 server and client environments, but it only has an effect when rendered in a
-client component.
+client component. By default, `options.solutionChannel` is set to
+`'gmp_npm_react_v1.0.0'` to help Google understand usage of this library; pass a
+custom value to override it or `solutionChannel: ''` to opt out.
 
 ### 2. Always Wrap Custom Elements in `<MapsLibraryLoader>`
 

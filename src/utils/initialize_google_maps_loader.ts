@@ -18,16 +18,30 @@ import {setOptions} from '@googlemaps/js-api-loader';
 import type {APIOptions} from '@googlemaps/js-api-loader';
 import {logDevError} from './dev_utils';
 
+export const DEFAULT_SOLUTION_CHANNEL = 'gmp_npm_react_v1.0.0';
+
 let initialized = false;
 
 /**
  * Initializes the global Google Maps options when in a browser environment.
  * This should be called once by the MapsSetup component.
+ *
+ * Sets a default `solutionChannel` unless explicitly overridden or opted out
+ * by passing `solutionChannel: ''`.
  */
 export function initializeGoogleMapsLoader(options: APIOptions): void {
   if (initialized || typeof window === 'undefined') return;
 
-  setOptions(options);
+  const {solutionChannel, ...rest} = options;
+  const loaderOptions: APIOptions = {...rest};
+
+  if (solutionChannel === undefined) {
+    loaderOptions.solutionChannel = DEFAULT_SOLUTION_CHANNEL;
+  } else if (solutionChannel !== '') {
+    loaderOptions.solutionChannel = solutionChannel;
+  }
+
+  setOptions(loaderOptions);
   initialized = true;
 }
 
