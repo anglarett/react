@@ -22,8 +22,11 @@ without wrapper components.
 3. **Event Naming**: Use exact lowercase hyphenated events prefixed with `on`:
    `ongmp-click`, `ongmp-steadychange`, `ongmp-centerchange`, `ongmp-select`,
    `ongmp-load`, `ongmp-error`.
-4. **Initialize Loader Once**: Render `<MapsSetup options={{key: 'API_KEY'}} />`
-   near the app root.
+4. **Initialize Loader Once (Self-Closing Only)**: Render
+   `<MapsSetup options={{key: 'API_KEY'}} />` as a self-closing sibling near the
+   app root. Never wrap children in `<MapsSetup>` — it returns `null` and does
+   not accept `children` (by design, so it can live in a Next.js Server
+   Component `layout.tsx`).
 5. **Imperative Access**: Attach `ref` typed to SDK element (e.g.
    `useRef<google.maps.maps3d.Map3DElement>(null)`).
 6. **Static HTML Mode (Niche / Advised Against)**: Strictly for zero-client-JS
@@ -43,13 +46,19 @@ without wrapper components.
    stable module-level constants (`const MAP_CENTER = {...}`) or `useMemo`.
    Use `useRef` + `flyCameraTo()` or intentional update of the camera props
    to control camera movement.
+9. **Wrap Loaders in a React `<ErrorBoundary>`**: `<MapsLibraryLoader>` only
+   wraps `<Suspense>`, not an error boundary. `useMapsLibrary` /
+   `useMapsLibraries` clear their cache and re-throw via React 19 `use()` on
+   failure, so wrap `<MapsLibraryLoader>` in an `<ErrorBoundary>` to catch and
+   retry load errors.
 
 ## API Reference
 
 ### `<MapsSetup options={APIOptions} />`
 
-Configures global Google Maps loader options. Does not trigger network requests
-until components/hooks load libraries.
+Configures global Google Maps loader options. Self-closing sibling component
+that returns `null` (does not accept `children`). Does not trigger network
+requests until components/hooks load libraries.
 See `setOptions()` from `@googlemaps/js-api-loader` for the full list of
 options.
 
@@ -66,18 +75,23 @@ and web components are registered before mounting `children`.
 
 - Returns `fallback` during SSR.
 - Throws error if `libraries` is empty.
+- Does not include an error boundary — wrap in a React `<ErrorBoundary>` to
+  handle and retry load failures.
 
 ### `useMapsLibrary(name: LibraryName)`
 
 Suspense hook (utilizes `use` internally) to import a single `google.maps`
 library (e.g., `'geometry'`, `'places'`).
-Must be rendered in a Suspense boundary / under `<MapsLibraryLoader>`.
+Must be rendered in a Suspense boundary / under `<MapsLibraryLoader>` (and an
+`<ErrorBoundary>` to catch/retry rejections).
 Destructure the returned library object instead of storing it:
 `const {Map3DElement} = useMapsLibrary('maps3d');`
 
 ### `useMapsLibraries(names: LibraryName[])`
 
-Suspense hook importing multiple libraries in parallel as a typed tuple.
+Suspense hook importing multiple libraries in parallel as a typed tuple. Clears
+its cache and re-throws on rejection for an outer `<ErrorBoundary>` to catch and
+retry.
 
 ### `@googlemaps/react/static`
 

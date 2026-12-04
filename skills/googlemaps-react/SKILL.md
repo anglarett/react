@@ -100,7 +100,15 @@ client component. By default, `options.solutionChannel` is set to
 `'gmp_npm_react_v1.0.0'` to help Google understand usage of this library; pass a
 custom value to override it or `solutionChannel: ''` to opt out.
 
-### 2. Always Wrap Custom Elements in `<MapsLibraryLoader>`
+- **Self-closing only — never wrap children**: Unlike `@vis.gl/react-google-maps`'s
+  `<APIProvider>`, `<MapsSetup>` does **not** accept `children` and returns
+  `null`. Render it as a self-closing sibling element so it can sit inside a
+  Next.js Server Component `layout.tsx` without forcing the entire subtree into
+  a Client Component.
+  - **Do**: `<><MapsSetup options={{key: apiKey}} />{children}</>`
+  - **Don't**: `<MapsSetup options={{key: apiKey}}>{children}</MapsSetup>`
+
+### 2. Always Wrap Custom Elements in `<MapsLibraryLoader>` (and an `<ErrorBoundary>`)
 
 Google Maps web components must be registered in the browser's `customElements`
 registry before React mounts them.
@@ -115,6 +123,11 @@ registry before React mounts them.
   the desired loading and fallback behavior. Use the
   `google.maps.ImportLibraryMap`
   recipe above to determine which libraries are required.
+- **Wrap with a React `<ErrorBoundary>`**: `<MapsLibraryLoader>` only provides a
+  `<Suspense>` boundary for loading states — it does **not** catch load errors.
+  `useMapsLibrary` and `useMapsLibraries` use React 19 `use()`, clear their
+  internal promise cache on failure, and re-throw the error so an outer
+  `<ErrorBoundary>` can display a fallback UI and retry loading when reset.
 - **Never use manual `<script>` tags in hydrated React apps**: Loading the Maps
   API via a `<script>` tag in `<head>` creates a dangerous, timing-dependent
   race condition. If custom elements register before React finishes hydration,
@@ -218,7 +231,8 @@ Follow these steps when implementing Google Maps features:
 
 ### Step 1: Configure MapsSetup
 
-Place `<MapsSetup>` in the root layout or main application wrapper:
+Place `<MapsSetup />` as a **self-closing sibling** in the root layout or main
+application wrapper (never wrap `{children}` inside `<MapsSetup>`):
 
 ```tsx
 import {MapsSetup} from '@googlemaps/react';
@@ -258,35 +272,40 @@ the
 `google.maps.PlacesLibrary` interface, and `google.maps.ImportLibraryMap` maps
 `'places'` to that library).
 
-### Step 3: Wrap Components with `<MapsLibraryLoader>`
+### Step 3: Wrap Components with `<ErrorBoundary>` and `<MapsLibraryLoader>`
 
 Wrap the component tree using those elements with `<MapsLibraryLoader>` and a
-suitable loading fallback. Depending on the use-case, there could be a single or
-multiple MapsLibraryLoader components. This should be decided by the intended
-loading behavior / number of fallbacks. There is no requirement for having a
-separate `<MapsLibraryLoader>` per component tree.
+suitable loading fallback, enclosed in a React `<ErrorBoundary>` to handle
+script or library load failures (see the Error Handling recipe below). Depending
+on the use-case, there could be a single or multiple `MapsLibraryLoader`
+components. This should be decided by the intended loading behavior / number of
+fallbacks. There is no requirement for having a separate `<MapsLibraryLoader>`
+per component tree.
 
 ```tsx
 import {MapsLibraryLoader} from '@googlemaps/react';
+import {MapsErrorBoundary} from './MapsErrorBoundary';
 
 const MAP_CENTER = {lat: 37.422, lng: -122.084};
 
 export function MapView() {
   return (
-    <MapsLibraryLoader
-      libraries={['maps3d', 'places']}
-      fallback={<div className="map-skeleton">Loading Map...</div>}
-    >
-      <gmp-map-3d
-        center={MAP_CENTER}
-        range={5000}
-        tilt={45}
-        heading={0}
-        style={{height: 500}}
+    <MapsErrorBoundary>
+      <MapsLibraryLoader
+        libraries={['maps3d', 'places']}
+        fallback={<div className="map-skeleton">Loading Map...</div>}
       >
-        <gmp-marker-3d position={MAP_CENTER} title="Googleplex" />
-      </gmp-map-3d>
-    </MapsLibraryLoader>
+        <gmp-map-3d
+          center={MAP_CENTER}
+          range={5000}
+          tilt={45}
+          heading={0}
+          style={{height: 500}}
+        >
+          <gmp-marker-3d position={MAP_CENTER} title="Googleplex" />
+        </gmp-map-3d>
+      </MapsLibraryLoader>
+    </MapsErrorBoundary>
   );
 }
 ```
@@ -307,8 +326,10 @@ function CustomOverlay() {
 }
 ```
 
-_Note: Always ensure components calling `useMapsLibrary` are wrapped inside a
-`<MapsLibraryLoader>` or rendered within a `Suspense` boundary._
+_Note: Always ensure components calling `useMapsLibrary` or `useMapsLibraries`
+are rendered within both a `<Suspense>` boundary (provided by
+`<MapsLibraryLoader>`) and a React `<ErrorBoundary>` to catch and retry load
+rejections._
 
 ---
 
@@ -411,8 +432,17 @@ to the system color scheme (`light dark`).
     color-scheme: light; /* or 'dark' */
   }
   ```
-- **2D Map Color Scheme**: On `<gmp-map>`, use the `colorScheme` property:
-  `colorScheme="LIGHT"`, `"DARK"`, or `"FOLLOW_SYSTEM"`.
+- **3D Map Color Scheme (`<gmp-map-3d>`)**: On `<gmp-map-3d>`, use the
+  `colorScheme` property (`colorScheme="LIGHT"`, `"DARK"`, or
+  `"FOLLOW_SYSTEM"`; available in the `v: 'beta'` channel and defaults to
+  `"FOLLOW_SYSTEM"`).
+- **2D Map Color Scheme (`<gmp-map>`)**: `<gmp-map>`
+  (`google.maps.MapElementOptions`) does **not** have a `colorScheme` property —
+  passing `colorScheme` to `<gmp-map>` fails TypeScript compilation. For 2D dark
+  or light styling, configure Cloud-based Map Styling on your `mapId`, or
+  instantiate `new google.maps.Map(container, {colorScheme: 'DARK'})`
+  imperatively (`MapOptions.colorScheme` can only be set at map creation time,
+  not updated later on `innerMap`).
 - **CSS Custom Properties**: Never use CSS selectors to pierce the custom
   element's internal Shadow DOM. Use documented `--gmp-*` CSS custom properties
   (typed in `google.maps.CSSProperties`) for custom styling.
@@ -786,21 +816,87 @@ import '@googlemaps/react/static';
 > components will fail to bind properties correctly. Always prefer standard mode
 > (`<MapsLibraryLoader>`) for typical web applications.
 
+### 9. Error Handling & Retry (`<ErrorBoundary>`)
+
+`<MapsLibraryLoader>` wraps `<Suspense>` only — it does **not** catch errors
+if the Maps JavaScript API script or a library fails to load. Because
+`useMapsLibrary` and `useMapsLibraries` clear their promise caches on rejection
+before re-throwing via React 19 `use()`, resetting an outer React
+`<ErrorBoundary>` automatically retries the load:
+
+```tsx
+'use client';
+
+import {Component, type ReactNode} from 'react';
+import {MapsLibraryLoader} from '@googlemaps/react';
+
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+export class MapsErrorBoundary extends Component<
+  {children: ReactNode},
+  ErrorBoundaryState
+> {
+  override state: ErrorBoundaryState = {error: null};
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return {error};
+  }
+
+  private handleRetry = () => {
+    this.setState({error: null});
+  };
+
+  override render() {
+    if (this.state.error) {
+      return (
+        <div role="alert">
+          <p>Failed to load Google Maps: {this.state.error.message}</p>
+          <button type="button" onClick={this.handleRetry}>
+            Retry
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+// Usage:
+export function SafeMap({children}: {children: ReactNode}) {
+  return (
+    <MapsErrorBoundary>
+      <MapsLibraryLoader
+        libraries={['maps3d']}
+        fallback={<div>Loading map...</div>}
+      >
+        {children}
+      </MapsLibraryLoader>
+    </MapsErrorBoundary>
+  );
+}
+```
+
 ---
 
 ## Troubleshooting & Diagnostics
 
-| Symptom                                                                                         | Probable Cause                                                                                                                                                   | Corrective Action                                                                                                                                 |
-| :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `[object Object]` error on map element upgrade                                                  | Custom element rendered before Maps library loaded                                                                                                               | Wrap custom elements in `<MapsLibraryLoader libraries={[...]}>`                                                                                   |
-| TypeScript error `Type 'string' is not assignable to type 'never'` on prop e.g. `map-id="DEMO"` | Kebab-case HTML attribute used instead of camelCase JS property                                                                                                  | Change prop to camelCase `mapId="DEMO"` and pass rich objects/primitives                                                                          |
-| Map element renders with 0px height (blank container)                                           | `<gmp-map-3d>` and `<gmp-map>` have no intrinsic height by default                                                                                               | Specify explicit `height` or `aspect-ratio` on the element's `style` prop or CSS class (e.g. `style={{height: 500}}`)                             |
-| `ongmp-click` not firing on `<gmp-marker-3d>`                                                   | Standard `<gmp-marker-3d>` is non-interactive for accessibility tree performance and ignores pointer events                                                      | Switch to `<gmp-marker-3d-interactive>` when attaching click or pointer event listeners                                                           |
-| `e.detail` is `undefined` in event callback                                                     | Google Maps custom element events inherit from `Event` subclasses, not DOM `CustomEvent`                                                                         | Access event payload properties directly on `e` (e.g. `e.placePrediction`, `e.isSteady`), not on `e.detail`                                       |
-| Event listener not firing (e.g. `onClick` on marker)                                            | Standard React event name used instead of custom element event                                                                                                   | Use `ongmp-click`, `ongmp-select`, `ongmp-load`, etc.                                                                                             |
-| Event listener not firing on autocomplete                                                       | Used `ongmp-placeselect` instead of `ongmp-select`                                                                                                               | Use `ongmp-select` (defined in `PlaceAutocompleteElementEventMap`)                                                                                |
-| Server error `useMapsLibrary was invoked on the server`                                         | Hook called during SSR outside client boundary                                                                                                                   | Wrap component in `<MapsLibraryLoader>` or Next.js `dynamic(..., {ssr: false})`                                                                   |
-| Hydration mismatch warning on `<gmp-*>` element                                                 | Custom elements were registered before React hydration (e.g. Google Maps loaded via manual `<script>` tag, or `@googlemaps/react/static` used in a hydrated app) | Never suppress with `suppressHydrationWarning`. Remove manual `<script>` tags and use standard `<MapsSetup>` + `<MapsLibraryLoader>`.             |
-| Error `Google Maps loader not initialized`                                                      | `<MapsSetup>` was omitted or rendered after loader call                                                                                                          | Place `<MapsSetup options={{...}}>` near the top of the component tree                                                                            |
-| Map camera resets / snaps back to initial position when parent re-renders                       | Inline object literal passed to `center` (`center={{lat, lng}}`), creating new reference on every render                                                         | Define coordinates as module-level constants (`const MAP_CENTER = {...}`), `useMemo`, or use React Compiler. Parent `React.memo` is not required. |
-| Event listener re-binds on every render / callback thrashing                                    | Inline arrow function passed to `ongmp-*` (e.g. `ongmp-click={() => ...}`) creating new reference on every render                                                | Wrap callbacks in `useCallback`, define at module scope, or use React Compiler.                                                                   |
+| Symptom                                                                                         | Probable Cause                                                                                                                                                   | Corrective Action                                                                                                                                                                                                    |
+| :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[object Object]` error on map element upgrade                                                  | Custom element rendered before Maps library loaded                                                                                                               | Wrap custom elements in `<MapsLibraryLoader libraries={[...]}>`                                                                                                                                                      |
+| TypeScript error `Type 'string' is not assignable to type 'never'` on prop e.g. `map-id="DEMO"` | Kebab-case HTML attribute used instead of camelCase JS property                                                                                                  | Change prop to camelCase `mapId="DEMO"` and pass rich objects/primitives                                                                                                                                             |
+| TypeScript error `Property 'children' does not exist on type 'MapsSetupProps'`                  | Wrapped children inside `<MapsSetup>...</MapsSetup>` (e.g. out of `@vis.gl` `<APIProvider>` habit)                                                               | Render `<MapsSetup options={{...}} />` as a self-closing sibling element; it intentionally returns `null` and accepts no `children`                                                                                  |
+| TypeScript error `Property 'colorScheme' does not exist` on `<gmp-map>`                         | `google.maps.MapElementOptions` (2D `<gmp-map>`) does not support `colorScheme`                                                                                  | Use `colorScheme` on `<gmp-map-3d>` (with `v: 'beta'`), configure Cloud-based Map Styling on `mapId` for 2D `<gmp-map>`, or pass `colorScheme` to imperative `new google.maps.Map(...)`                              |
+| Uncaught error / crash when Google Maps script or library fails to load                         | `<MapsLibraryLoader>` only wraps `<Suspense>`, not an error boundary; `useMapsLibrary` re-throws rejections via `use()`                                          | Wrap `<MapsLibraryLoader>` (and callers of `useMapsLibrary` / `useMapsLibraries`) in a React `<ErrorBoundary>`. Resetting the boundary retries automatically since the hook clears its cache on failure.             |
+| Map element renders with 0px height (blank container)                                           | `<gmp-map-3d>` and `<gmp-map>` have no intrinsic height by default                                                                                               | Specify explicit `height` or `aspect-ratio` on the element's `style` prop or CSS class (e.g. `style={{height: 500}}`)                                                                                                |
+| `ongmp-click` not firing on `<gmp-marker-3d>`                                                   | Standard `<gmp-marker-3d>` is non-interactive for accessibility tree performance and ignores pointer events                                                      | Switch to `<gmp-marker-3d-interactive>` when attaching click or pointer event listeners                                                                                                                              |
+| `e.detail` is `undefined` in event callback                                                     | Google Maps custom element events inherit from `Event` subclasses, not DOM `CustomEvent`                                                                         | Access event payload properties directly on `e` (e.g. `e.placePrediction`, `e.isSteady`), not on `e.detail`                                                                                                          |
+| Event listener not firing (e.g. `onClick` on marker)                                            | Standard React event name used instead of custom element event                                                                                                   | Use `ongmp-click`, `ongmp-select`, `ongmp-load`, etc.                                                                                                                                                                |
+| Event listener not firing on autocomplete                                                       | Used `ongmp-placeselect` instead of `ongmp-select`                                                                                                               | Use `ongmp-select` (defined in `PlaceAutocompleteElementEventMap`)                                                                                                                                                   |
+| Server error `useMapsLibrary was invoked on the server`                                         | Hook called during SSR outside client boundary                                                                                                                   | Wrap component in `<MapsLibraryLoader>` or Next.js `dynamic(..., {ssr: false})`                                                                                                                                      |
+| Hydration mismatch warning on `<gmp-*>` element                                                 | Custom elements were registered before React hydration (e.g. Google Maps loaded via manual `<script>` tag, or `@googlemaps/react/static` used in a hydrated app) | Never suppress with `suppressHydrationWarning`. Remove manual `<script>` tags and use standard `<MapsSetup />` + `<MapsLibraryLoader>`.                                                                              |
+| Error `Google Maps loader not initialized`                                                      | `<MapsSetup />` was omitted or rendered after loader call                                                                                                        | Place self-closing `<MapsSetup options={{...}} />` near the top of the component tree                                                                                                                                |
+| Map camera resets / snaps back to initial position when parent re-renders                       | Inline object literal passed to `center` (`center={{lat, lng}}`), creating new reference on every render                                                         | Define coordinates as module-level constants (`const MAP_CENTER = {...}`), `useMemo`, or use React Compiler. Parent `React.memo` is not required.                                                                    |
+| Event listener re-binds on every render / callback thrashing                                    | Inline arrow function passed to `ongmp-*` (e.g. `ongmp-click={() => ...}`) creating new reference on every render                                                | Wrap callbacks in `useCallback`, define at module scope, or use React Compiler.                                                                                                                                      |

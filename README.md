@@ -413,7 +413,10 @@ safe to render very early (actually loading the API happens when the
 `MapsLibraryLoader` component is rendered).
 
 This component must be rendered prior to any component invoking
-`useMapsLibrary` or rendering `<MapsLibraryLoader />`.
+`useMapsLibrary` or rendering `<MapsLibraryLoader />`. It is a self-closing
+sibling component that returns `null` and does not accept `children` (so it can
+be placed inside a Next.js Server Component layout without making the whole
+subtree a Client Component).
 
 **Props:**
 
@@ -443,6 +446,14 @@ In an SSR environment, the `MapsLibraryLoader` component will render the
 suspense fallback during server-rendering and initial hydration on the client to
 avoid executing `google.maps.importLibrary` in a server environment.
 
+> [!NOTE]
+>
+> `<MapsLibraryLoader>` only provides a `<Suspense>` boundary and does not catch
+> loading errors. Wrap `<MapsLibraryLoader>` in a React `<ErrorBoundary>` to
+> handle network or API key errors gracefully. On failure, the internal library
+> promise cache is cleared automatically so resetting the error boundary retries
+> loading.
+
 **Props:**
 
 - `libraries: LibraryName[]`: Non-empty array of library names to import. An
@@ -455,7 +466,8 @@ avoid executing `google.maps.importLibrary` in a server environment.
 
 React hooks that import one or more Google Maps JavaScript API libraries using
 React Suspense and the `use()` hook. Can only be used inside a Suspense boundary
-(which is provided by the `MapsLibraryLoader` component).
+(which is provided by the `MapsLibraryLoader` component). Wrap callers in a
+React `<ErrorBoundary>` to catch and retry library load failures.
 
 Thanks to React Suspense, the `useMapsLibrary` hook is guaranteed to return the
 library object, so you can safely destructure the result:
