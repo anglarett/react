@@ -1,5 +1,5 @@
 [![npm](https://img.shields.io/npm/v/@googlemaps/react)][npm-package]
-![Alpha](https://img.shields.io/badge/release-alpha-orange)
+![Stable](https://img.shields.io/badge/stability-stable-green)
 ![Contributors](https://img.shields.io/github/contributors/googlemaps/react?color=green)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)][license-apache-2]
 [![StackOverflow](https://img.shields.io/stackexchange/stackoverflow/t/google-maps?color=orange&label=google-maps&logo=stackoverflow)][stackoverflow-google-maps]
@@ -678,8 +678,7 @@ Google Maps Platform services used by the library remain subject to the Google
 Maps Platform Terms of Service.
 
 This library adheres to [semantic versioning][semver] to indicate when
-backwards-incompatible changes are introduced. Accordingly, while the library is
-in version `0.x`, backwards-incompatible changes may be introduced at any time.
+backwards-incompatible changes are introduced.
 
 If you find a bug or have a feature request, please
 [create an issue][github-create-issue] on GitHub. For technical questions from
